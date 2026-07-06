@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Matrix Rain</title>
+    <style>
+        :root {
+            --bg-dark: #030306;
+            --accent-green: #00ff66;
+            --accent-pink: #ff007f;
+            --accent-blue: #00f2fe;
+            --text-muted: rgba(255, 255, 255, 0.6);
+            --card-bg: rgba(10, 10, 22, 0.65);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* High-End Bento Box UI Card */
+        .glass-card {
+            position: relative;
+            z-index: 2;
+            background: var(--card-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 40px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6),
+                        0 0 50px rgba(0, 255, 102, 0.02);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Dynamic Border line that transitions based on view */
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 15%;
+            width: 70%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-green), transparent);
+            transition: background 0.5s ease;
+        }
+
+        .glass-card.system-active::before {
+            background: linear-gradient(90deg, transparent, var(--accent-pink), var(--accent-blue), transparent);
+        }
+
+        /* Views management */
+        .view {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .view.active {
+            display: block;
+            opacity: 1;
+        }
+
+        h1 {
+            color: #ffffff;
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .glass-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        /* Premium Buttons */
+        .btn-primary {
+            display: block;
+            width: 100%;
+            background: rgba(0, 255, 102, 0.08);
+            border: 1px solid rgba(0, 255, 102, 0.3);
+            color: #ffffff;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            border-color: #ffffff;
+            box-shadow: 0 0 20px rgba(0, 255, 102, 0.25);
+            transform: translateY(-1px);
+        }
+
+        /* 4 Control Options Grid Layout */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            padding: 18px 10px;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .control-btn span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .control-btn.active-mode {
+            background: linear-gradient(135deg, rgba(255, 0, 127, 0.08), rgba(0, 242, 254, 0.08));
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="glass-card" id="mainCard">
+        <div id="welcomeView" class="view active">
+            <h1>Initialize Matrix Node</h1>
+            <p>Experience a modernized digital stream. Seamless hexadecimal integration with dynamic ambient illumination.</p>
+            <button class="btn-primary" id="enterBtn">Enter System</button>
+        </div>
+
+        <div id="controlView" class="view">
+            <h1>System Controls</h1>
+            <p>Modify the stream engine parameters in real-time.</p>
+            
+            <div class="controls-grid">
+                <button class="control-btn" id="themeBtn">
+                    🎨 Theme Shift
+                    <span id="themeLbl">Classic Green</span>
+                </button>
+                <button class="control-btn" id="speedBtn">
+                    ⚡ Engine Speed
+                    <span id="speedLbl">Cinematic Slow</span>
+                </button>
+                <button class="control-btn" id="densityBtn">
+                    📊 Grid Density
+                    <span id="densityLbl">High Density</span>
+                </button>
+                <button class="control-btn" id="charBtn">
+                    🔣 Code Format
+                    <span id="charLbl">Hex & Tech</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Matrix State Configurations (Optimized for First-load view as per request)
+        const state = {
+            fontSize: 8,           // Words ko bilkul chota kar diya hai
+            charSpacing: 12,       // Spacing kam kar di taake coding bohot zyada aur dense dikhe
+            speedMode: 'slow',     // slow, fast
+            themeMode: 'classic-green', // Shuru me bilkul Green Matrix color rahega
+            densityMode: 'dense',  // Pehle load par dense grid pattern chalega
+            charMode: 'hex',       // hex, binary
+            trailFade: 0.06
+        };
+
+        const pools = {
+            hex: ['0x4F', '0xFF', 'A1', '7B', 'C4', 'E9', 'F2', '3D', '8C', 'X7', 'Z9', 'Δ', 'Ω', 'Ξ', 'Ψ'],
+            binary: ['0', '1', '00', '11', '01', '10']
+        };
+
+        class ElegantStream {
+            constructor(x) {
+                this.x = x;
+                this.reset();
+                this.y = Math.random() * -canvas.height; 
+            }
+
+            reset() {
+                this.y = -Math.random() * 150;
+                const baseSpeed = state.speedMode === 'slow' ? 0.6 : 2.2;
+                this.speed = Math.random() * 0.8 + baseSpeed;
+                this.length = Math.floor(Math.random() * 25) + 18; // Chote fonts ke liye lambi streams achi lagti hain
+                this.opacity = Math.random() * 0.45 + 0.25;
+                this.generateChars();
+            }
+
+            generateChars() {
+                this.chars = [];
+                const currentPool = pools[state.charMode];
+                for (let i = 0; i < this.length; i++) {
+                    this.chars.push(currentPool[Math.floor(Math.random() * currentPool.length)]);
+                }
+            }
+
+            update() {
+                this.y += this.speed;
+
+                if (this.y - (this.length * state.fontSize) > canvas.height) {
+                    this.reset();
+                }
+
+                if (Math.random() > 0.98) {
+                    const currentPool = pools[state.charMode];
+                    const idx = Math.floor(Math.random() * this.chars.length);
+                    this.chars[idx] = currentPool[Math.floor(Math.random() * currentPool.length)];
+                }
+            }
+
+            draw() {
+                const progress = this.y / canvas.height;
+
+                for (let i = 0; i < this.chars.length; i++) {
+                    const charY = this.y - (i * state.fontSize);
+                    if (charY < 0 || charY > canvas.height) continue;
+
+                    let color;
+                    let glow = 0;
+
+                    // Crisp Head Follower logic
+                    if (i === 0) {
+                        color = '#ffffff';
+                        glow = 4; // Clean, non-distorting sharp white tip
+                    } else {
+                        // Dynamic Theme Evaluation
+                        if (state.themeMode === 'classic-green') {
+                            color = '#00ff66';
+                        } else if (state.themeMode === 'cyber') {
+                            color = progress < 0.5 ? '#ff007f' : '#00f2fe';
+                        } else if (state.themeMode === 'amber') {
+                            color = '#ffb000';
+                        } else if (state.themeMode === 'monochrome') {
+                            color = '#e0e0e0';
+                        }
+                    }
+
+                    const fadeFactor = 1 - (i / this.length);
+                    ctx.globalAlpha = fadeFactor * this.opacity;
+
+                    ctx.fillStyle = color;
+                    ctx.shadowBlur = glow;
+                    ctx.shadowColor = color;
+
+                    ctx.fillText(this.chars[i], this.x, charY);
+                    ctx.shadowBlur = 0;
+                }
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        let streams = [];
+
+        function initMatrix() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            streams = [];
+            // Space allocations based on states
+            state.charSpacing = state.densityMode === 'normal' ? 24 : 12;
+            state.fontSize = state.densityMode === 'normal' ? 12 : 8;
+            
+            const columns = Math.floor(canvas.width / state.charSpacing);
+            for (let i = 0; i < columns; i++) {
+                streams.push(new ElegantStream(i * state.charSpacing));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = `rgba(3, 3, 6, ${state.trailFade})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.font = `500 ${state.fontSize}px SF Mono, Monaco, Courier New, monospace`;
+            ctx.textBaseline = 'top';
+
+            streams.forEach(stream => {
+                stream.update();
+                stream.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Seamless Navigation Trigger
+        document.getElementById('enterBtn').addEventListener('click', () => {
+            document.getElementById('mainCard').classList.add('system-active');
+            document.getElementById('welcomeView').classList.remove('active');
+            
+            setTimeout(() => {
+                document.getElementById('welcomeView').style.display = 'none';
+                const controlView = document.getElementById('controlView');
+                controlView.style.display = 'block';
+                setTimeout(() => controlView.classList.add('active'), 50);
+            }, 400);
+        });
+
+        // 4 Real-time Control Custom Logic
+
+        // 1. Theme Toggle (Green -> Cyber Pink Blue -> Amber -> Mono)
+        const themeBtn = document.getElementById('themeBtn');
+        const themeLbl = document.getElementById('themeLbl');
+        themeBtn.addEventListener('click', () => {
+            if (state.themeMode === 'classic-green') {
+                state.themeMode = 'cyber';
+                themeLbl.innerText = 'Cyber Pink-Blue';
+                themeBtn.classList.add('active-mode');
+            } else if (state.themeMode === 'cyber') {
+                state.themeMode = 'amber';
+                themeLbl.innerText = 'Amber Gold';
+            } else if (state.themeMode === 'amber') {
+                state.themeMode = 'monochrome';
+                themeLbl.innerText = 'Monochrome';
+            } else {
+                state.themeMode = 'classic-green';
+                themeLbl.innerText = 'Classic Green';
+                themeBtn.classList.remove('active-mode');
+            }
+        });
+
+        // 2. Speed Engine
+        const speedBtn = document.getElementById('speedBtn');
+        const speedLbl = document.getElementById('speedLbl');
+        speedBtn.addEventListener('click', () => {
+            if (state.speedMode === 'slow') {
+                state.speedMode = 'fast';
+                speedLbl.innerText = 'Hyper Drive';
+                speedBtn.classList.add('active-mode');
+            } else {
+                state.speedMode = 'slow';
+                speedLbl.innerText = 'Cinematic Slow';
+                speedBtn.classList.remove('active-mode');
+            }
+            streams.forEach(s => s.reset());
+        });
+
+        // 3. Density Controller (We switch sizing live)
+        const densityBtn = document.getElementById('densityBtn');
+        const densityLbl = document.getElementById('densityLbl');
+        densityBtn.addEventListener('click', () => {
+            if (state.densityMode === 'dense') {
+                state.densityMode = 'normal';
+                densityLbl.innerText = 'Standard Grid';
+                densityBtn.classList.add('active-mode');
+            } else {
+                state.densityMode = 'dense';
+                densityLbl.innerText = 'High Density';
+                densityBtn.classList.remove('active-mode');
+            }
+            initMatrix(); // Live reconstruct columns
+        });
+
+        // 4. Code Base Format Changing
+        const charBtn = document.getElementById('charBtn');
+        const charLbl = document.getElementById('charLbl');
+        charBtn.addEventListener('click', () => {
+            if (state.charMode === 'hex') {
+                state.charMode = 'binary';
+                charLbl.innerText = 'Pure Binary (0/1)';
+                charBtn.classList.add('active-mode');
+            } else {
+                state.charMode = 'hex';
+                charLbl.innerText = 'Hex & Tech';
+                charBtn.classList.remove('active-mode');
+            }
+            streams.forEach(s => s.generateChars());
+        });
+
+        // Setup and Execution
+        initMatrix();
+        window.addEventListener('resize', initMatrix);
+        animate();
+    </script>
+</body>
+</html>
